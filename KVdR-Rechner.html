@@ -1,0 +1,777 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>KVdR-Rechner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: Formular links in drei Schritten, rechts ein fest stehendes Ergebnisfeld mit Farbbalken.
+   Gelbe Eingabefelder wie in der Excel-Vorlage ("Die gelben Felder sind Eingabefelder"). */
+:root {
+  --bg: #f3f6f9;
+  --surface: #ffffff;
+  --surface-2: #ebf0f5;
+  --ink: #132236;
+  --muted: #536479;
+  --line: #d3dce6;
+  --accent: #1b6788;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9eaf2;
+  --input: #fff8cf;
+  --input-line: #d8c768;
+  --good: #1f7d47;
+  --good-soft: #dff3e6;
+  --warn: #9a5b00;
+  --warn-soft: #fdf0d6;
+  --bad: #b42f2f;
+  --bad-soft: #fbe3e3;
+  --focus: #0b57d0;
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1621; --surface: #162130; --surface-2: #1d2b3d; --ink: #e8eef5; --muted: #9db0c5;
+    --line: #2b3c52; --accent: #62b6da; --accent-ink: #0b1a26; --accent-soft: #1b3a4c;
+    --input: #3a3616; --input-line: #7a6e28; --good: #55c383; --good-soft: #17382a;
+    --warn: #e8b04f; --warn-soft: #3b2e12; --bad: #f08a8a; --bad-soft: #3d1c1f; --focus: #8ab4f8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1621; --surface: #162130; --surface-2: #1d2b3d; --ink: #e8eef5; --muted: #9db0c5;
+  --line: #2b3c52; --accent: #62b6da; --accent-ink: #0b1a26; --accent-soft: #1b3a4c;
+  --input: #3a3616; --input-line: #7a6e28; --good: #55c383; --good-soft: #17382a;
+  --warn: #e8b04f; --warn-soft: #3b2e12; --bad: #f08a8a; --bad-soft: #3d1c1f; --focus: #8ab4f8;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Kopf */
+.top { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 600; margin: 4px 0 6px; letter-spacing: -.01em; }
+.lede { max-width: 62ch; color: var(--muted); }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font: inherit; font-weight: 500; font-size: 14px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+
+.example { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 20px; font-size: 14px; }
+.example b { font-weight: 600; }
+
+/* Raster */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 24px; align-items: start; }
+.form-col { display: grid; gap: 20px; min-width: 0; container-type: inline-size; }
+.side { position: sticky; top: 16px; display: grid; gap: 16px; min-width: 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; min-width: 0; }
+.panel > header { display: flex; gap: 12px; align-items: baseline; margin-bottom: 14px; }
+.step { font-family: var(--mono); font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 7px; line-height: 22px; flex: none; }
+h2 { font-size: 18px; font-weight: 600; }
+.sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+/* Felder */
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 16px; }
+.field { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.field > label, .lbl { font-size: 13px; font-weight: 500; color: var(--muted); }
+input[type=text], input[type=date], input[type=number], select {
+  font: inherit; font-size: 16px; width: 100%; min-width: 0; padding: 8px 10px; color: var(--ink);
+  background: var(--input); border: 1px solid var(--input-line); border-radius: 8px;
+}
+input[type=date] { font-family: var(--mono); font-size: 15px; }
+select { padding-right: 6px; }
+input:hover, select:hover { border-color: var(--accent); }
+.hint { font-size: 12.5px; color: var(--muted); }
+.derived { font-size: 13px; color: var(--accent); font-weight: 500; min-height: 19px; }
+.span2 { grid-column: 1 / -1; }
+
+/* Erklaerungen */
+details.help { margin-top: 2px; }
+details.help > summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 500; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+details.help > summary::-webkit-details-marker { display: none; }
+details.help > summary::before { content: "i"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--accent); font: 600 11px/1 var(--font); }
+details.help[open] > summary::before { background: var(--accent); color: var(--accent-ink); }
+details.help .body { margin-top: 8px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 13.5px; display: grid; gap: 8px; color: var(--ink); }
+.notice { display: grid; gap: 4px; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+.notice b { color: var(--warn); }
+
+/* Rahmenfrist */
+.rahmen { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 16px; display: grid; gap: 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+.stat .k { font-size: 12.5px; color: var(--muted); }
+.stat .v { font-weight: 600; font-size: 16px; }
+.stat .s { font-size: 12.5px; color: var(--muted); }
+.empty { color: var(--muted); font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.errs { color: var(--bad); font-size: 14px; display: grid; gap: 2px; }
+table.calc { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+table.calc th, table.calc td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+table.calc td.n, table.calc th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+
+/* Versicherungszeiten */
+.vrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
+.vrows { display: grid; gap: 8px; }
+.vrow { padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); position: relative; }
+.vrow.counts { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.vrow.nocount { background: var(--surface-2); }
+.vrow.dup { border-color: var(--bad); background: var(--bad-soft); }
+.vrow .dur { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.vrow .dur.zero { color: var(--muted); }
+.vrow .msg { grid-column: 1 / -1; padding-top: 2px; font-size: 13px; color: var(--warn); font-weight: 500; }
+.vrow .msg:empty { display: none; }
+.vrow.dup .msg.dupmsg { color: var(--bad); }
+.mlabel { font-size: 12px; color: var(--muted); font-weight: 500; }
+.x { font: inherit; font-size: 18px; line-height: 1; width: 30px; height: 30px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; }
+.x:hover { background: var(--surface-2); color: var(--bad); }
+.kidrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 12px; margin-top: 8px; border: 1px dashed var(--line); border-radius: 10px; font-size: 14px; }
+.addrow { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.vrow .c-kasse, .vrow .c-art { grid-column: span 2; }
+.vrow .c-kasse { padding-right: 34px; }
+.vrow .c-von, .vrow .c-bis { grid-column: span 1; }
+.vrow .c-dur { grid-column: span 2; align-self: center; padding-top: 18px; }
+.vrow .c-x { position: absolute; top: 4px; right: 4px; }
+.vrow .mlabel { display: block; margin-bottom: 3px; }
+@container (max-width: 520px) {
+  .vrow { grid-template-columns: 1fr 1fr; }
+  .vrow .c-kasse, .vrow .c-art, .vrow .c-dur { grid-column: 1 / -1; }
+  .vrow .c-dur { padding-top: 0; }
+}
+
+/* Zeitstrahl */
+.tl { margin-top: 18px; }
+.tl h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.tl-track { position: relative; height: 54px; border-radius: 8px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+.tl-half1 { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--muted) 18%, transparent) 6px 7px); }
+.tl-half2 { position: absolute; inset: 0 0 0 auto; background: color-mix(in srgb, var(--accent) 12%, transparent); border-left: 2px solid var(--accent); }
+.seg { position: absolute; height: 14px; border-radius: 3px; }
+.seg.raw { background: color-mix(in srgb, var(--muted) 40%, transparent); top: 8px; }
+.seg.cnt { background: var(--accent); top: 30px; height: 16px; }
+.seg.raw.no { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--muted) 55%, transparent) 0 3px, transparent 3px 6px); }
+.tl-ticks { position: relative; height: 38px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.tl-ticks span { position: absolute; top: 0; white-space: nowrap; line-height: 1.3; }
+.tl-ticks b { display: block; color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: 12px; }
+
+/* Ergebnis */
+.result { padding: 20px 20px 18px; }
+.result h2 { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.pct { font-family: var(--mono); font-size: 46px; font-weight: 500; letter-spacing: -.02em; line-height: 1.05; margin: 8px 0 12px; font-variant-numeric: tabular-nums; }
+.pct small { font-size: 20px; margin-left: 4px; }
+.meter { position: relative; }
+.meter-track { position: relative; height: 24px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.meter-fill {
+  position: absolute; inset: 0; border-radius: 12px;
+  background: linear-gradient(90deg, hsl(2 74% 47%) 0%, hsl(22 86% 50%) 25%, hsl(42 92% 50%) 50%, hsl(82 62% 44%) 75%, hsl(140 62% 36%) 100%);
+  clip-path: inset(0 100% 0 0 round 12px); transition: clip-path .5s ease;
+}
+.meter-ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.meter-cap { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .meter-fill { transition: none; } }
+.status { margin-top: 14px; display: grid; gap: 2px; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.status b { font-size: 16px; font-weight: 600; }
+.status.ok { background: var(--good-soft); color: var(--good); }
+.status.no { background: var(--bad-soft); color: var(--bad); }
+.status.idle { background: var(--surface-2); color: var(--muted); }
+.kv { display: grid; gap: 0; margin: 14px 0 0; }
+.kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kv dt { color: var(--muted); min-width: 0; }
+.kv dd { margin: 0; text-align: right; white-space: nowrap; font-weight: 500; font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.warn { margin-top: 12px; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); }
+.warn.bad { background: var(--bad-soft); color: var(--bad); }
+.disc { font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+.copyrow { margin-top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#copyOut { width: 100%; margin-top: 8px; font: 12.5px/1.4 var(--mono); min-height: 140px; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.toast { font-size: 13px; color: var(--good); }
+
+/* Erlaeuterungen */
+.docs { margin-top: 24px; display: grid; gap: 10px; }
+.docs h2 { margin-bottom: 4px; }
+.acc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.acc > summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.acc > summary::-webkit-details-marker { display: none; }
+.acc > summary::after { content: "+"; font-family: var(--mono); color: var(--accent); }
+.acc[open] > summary::after { content: "–"; }
+.acc .body { padding: 0 16px 14px; display: grid; gap: 10px; max-width: 78ch; color: var(--ink); }
+.acc .body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.foot { margin-top: 22px; font-size: 12.5px; color: var(--muted); max-width: 90ch; }
+
+/* Schmale Bildschirme */
+.minibar { display: none; }
+@media (max-width: 960px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; }
+  .minibar {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--surface); border-top: 1px solid var(--line); cursor: pointer;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
+  .minibar .pct-mini { font-family: var(--mono); font-weight: 500; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .minibar .meter-track { height: 12px; border-radius: 6px; }
+  .minibar .meter-fill { border-radius: 6px; clip-path: inset(0 100% 0 0 round 6px); }
+  .minibar .lbl2 { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  body { padding-bottom: 96px; }
+}
+@media (max-width: 520px) {
+  .panel { padding: 16px 14px; }
+  .pct { font-size: 40px; }
+}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Krankenversicherung der Rentner · § 5 Abs. 1 Nr. 11 SGB V</div>
+      <h1>KVdR-Rechner</h1>
+      <p class="lede">Prüft, ob in der zweiten Hälfte der Rahmenfrist mindestens neun Zehntel durch Versicherungszeiten in der gesetzlichen Krankenversicherung belegt sind. Gelbe Felder sind Eingabefelder, alles andere rechnet sich selbst.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btnExample" type="button">Beispiel laden</button>
+      <button class="btn ghost" id="btnClear" type="button">Alles leeren</button>
+    </div>
+  </div>
+
+  <div class="example" id="exampleBanner" role="note">
+    <span><b>Beispieldaten.</b> Die Felder sind mit einem erfundenen Fall gefüllt, damit Sie sofort sehen, wie der Rechner arbeitet. Überschreiben Sie die Werte oder wählen Sie „Alles leeren“. Die Eingaben werden weder gespeichert noch übertragen.</span>
+  </div>
+
+  <div class="grid">
+    <div class="form-col">
+
+      <!-- Schritt 1 -->
+      <section class="panel" aria-labelledby="h-person">
+        <header><span class="step">1</span><div><h2 id="h-person">Angaben zur Person</h2><p class="sub">Optional. Das Alter wird zum Tag der Rentenantragstellung berechnet.</p></div></header>
+        <div class="fields">
+          <div class="field"><label for="name">Name</label><input type="text" id="name" autocomplete="off"></div>
+          <div class="field"><label for="vorname">Vorname</label><input type="text" id="vorname" autocomplete="off"></div>
+          <div class="field"><label for="geb">Geburtsdatum</label><input type="date" id="geb"><div class="derived" id="alterOut"></div></div>
+          <div class="field"><label for="fam">Familienstand</label><select id="fam"></select></div>
+          <div class="field" id="famDatumWrap" hidden><label for="famDatum">Datum</label><input type="date" id="famDatum"><div class="hint">Wie in der Excel-Vorlage erfassbar, ohne Einfluss auf das Ergebnis.</div></div>
+          <div class="field">
+            <label for="kinder">Anzahl der Kinder</label>
+            <input type="number" id="kinder" min="0" max="30" step="1" inputmode="numeric">
+            <div class="hint">Für jedes Kind werden pauschal 3 Jahre angerechnet.</div>
+          </div>
+        </div>
+        <details class="help" style="margin-top:12px">
+          <summary>Erklärung zu Kindern (ab 01.08.2017)</summary>
+          <div class="body">
+            <p>Mit dem Heil- und Hilfsmittelversorgungsgesetz wurden die Zugangsvoraussetzungen zur KVdR zum 01.08.2017 verbessert. Für jedes Kind (leiblich, Adoptiv-, Stief- oder Pflegekind) werden fiktiv pauschal 3 Jahre je Elternteil berücksichtigt. Es muss nur die Anzahl der Kinder eingetragen werden.</p>
+            <p>Eine mehrfache Anrechnung bei verschiedenen Elternteilen (leibliche Eltern, Adoptiv-, Stief- und Pflegeeltern) ist möglich, auch wenn die rechtliche Eltern-Kind-Verbindung erst nach dem 18. Lebensjahr entsteht. Enkelkinder zählen nicht. Die Anrechnung gilt unabhängig davon, ob das Kind in der ersten oder zweiten Hälfte des Erwerbslebens geboren wurde oder vor dem dritten Geburtstag verstirbt.</p>
+            <p>Es gibt keine Stichtagsregelung. Auch wer den Rentenantrag vor dem 01.08.2017 gestellt und die Vorversicherungszeit bisher nicht erfüllt hat, kann so Zugang zur KVdR erhalten, ebenso bisher privat Versicherte oder Betreuungsfälle nach § 264 SGB V.</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- Schritt 2 -->
+      <section class="panel" aria-labelledby="h-rahmen">
+        <header><span class="step">2</span><div><h2 id="h-rahmen">Rentenantrag und Erwerbsleben</h2><p class="sub">Daraus ergeben sich die Rahmenfrist und die erforderliche Vorversicherungszeit.</p></div></header>
+        <div class="notice">
+          <div><b>Nicht für Spätaussiedler (§ 4 BVFG).</b> Für sie gilt § 5 Abs. 1 Nr. 12 SGB V. Zeiten im Versicherungsverlauf der DRV mit dem Merkmal „FRG“ weisen darauf hin.</div>
+          <div><b>Fortzahlungsantrag oder Übergang zur Altersrente:</b> gilt als neuer Rentenantrag, also neu berechnen.</div>
+        </div>
+        <div class="fields">
+          <div class="field">
+            <label for="rente">Tag der Rentenantragstellung</label>
+            <input type="date" id="rente">
+            <div class="hint">Bei Hinterbliebenenrenten mit Berechnung über den Verstorbenen: dessen Sterbedatum.</div>
+          </div>
+          <div class="field">
+            <label for="erwerb">Tag der erstmaligen Aufnahme einer Erwerbstätigkeit</label>
+            <input type="date" id="erwerb">
+            <div class="hint">Jede auf Erwerb gerichtete Tätigkeit, auch im Ausland oder selbständig. Minijob und Studium zählen nicht.</div>
+          </div>
+        </div>
+        <details class="help" style="margin-top:12px">
+          <summary>Erklärung zu Rentenantrag und Erwerbsbeginn</summary>
+          <div class="body">
+            <p><b>Rentenantrag.</b> Die KVdR-Voraussetzungen sind nur bei DRV-Renten (SGB VI) zu prüfen. Unfallrenten der Berufsgenossenschaften oder Renten bestimmter Versorgungseinrichtungen zählen nicht dazu. Grundsätzlich muss der Rentenantragsteller die Voraussetzungen selbst erfüllen.</p>
+            <p><b>Hinterbliebenenrenten.</b> Erfüllt der Antragsteller sie nicht, wird hilfsweise eine zweite Berechnung über den Verstorbenen vorgenommen. Hätte der Verstorbene die Voraussetzungen erfüllt, unterliegt auch der Hinterbliebene der KVdR. Dafür ist der Todestag einzutragen (GR 30.12.2008, Seite 24).</p>
+            <p><b>Erwerbsbeginn.</b> Als Erwerbstätigkeit gilt jede auf den Erwerb gerichtete oder zur Berufsausbildung ausgeübte Beschäftigung. Sie muss nicht in der GKV versicherungspflichtig gewesen sein. Wurde nie eine Erwerbstätigkeit aufgenommen, gilt nach dem Gemeinsamen Rundschreiben vom 24.10.2019 (Pkt. A I 3.3.1, Seite 24):</p>
+            <ul>
+              <li>der Tag der Eheschließung bzw. Eintragung der Lebenspartnerschaft,</li>
+              <li>bei minderjährigen Waisen der Tag der Geburt,</li>
+              <li>sonst die Vollendung des 18. Lebensjahres (keine Ehe bzw. Lebenspartnerschaft).</li>
+            </ul>
+            <p>In der Praxis haben Kassen die KVdR schon abgelehnt, weil der erste Tag im Erwerbsleben angeblich nicht bestimmbar war. Der Verweis auf das Rundschreiben führte dann zur KVdR-Pflicht.</p>
+            <p><b>Erwerbsminderungsrente.</b> Wird sie befristet bewilligt, gilt der Fortzahlungsantrag als neuer Rentenantrag (GR 24.10.2019, Pkt. A I 3.7.2 und 3.7.3). Das gilt auch beim Übergang zur Altersrente, dann ergibt sich eine ganz andere Rahmenfrist. Nach der Praxis des Autors der Vorlage rechnen die Kassen in solchen Fällen meist nicht neu.</p>
+          </div>
+        </details>
+
+        <div class="rahmen" id="rahmen" aria-live="polite"></div>
+      </section>
+
+      <!-- Schritt 3 -->
+      <section class="panel" aria-labelledby="h-zeiten">
+        <header><span class="step">3</span><div><h2 id="h-zeiten">Versicherungszeiten</h2><p class="sub" id="zeitenSub"></p></div></header>
+        <details class="help" style="margin-bottom:12px">
+          <summary>Erklärung zu den Versicherungszeiten</summary>
+          <div class="body">
+            <p>Es zählen Pflichtversicherung (§ 5 SGB V), freiwillige Krankenversicherung (§ 9 SGB V) und Familienversicherung (§ 10 SGB V). Unter bestimmten Voraussetzungen zählen bis 31.12.1988 auch Zeiten einer Ehe mit einem Mitglied der GKV. Das kommt in der Praxis nur noch selten vor und wird hier nicht automatisch berechnet.</p>
+            <p><b>Ohne Auswahl der Versicherungsart wird nichts berechnet.</b> Zeiten einer privaten Krankenversicherung, Nichtversicherung, JVA und Auslandsaufenthalte werden nicht berechnet. Sie können eingetragen werden, sind aber nicht zwingend nötig. Bei Aufenthalten in der EU/dem EWR oder in Abkommenstaaten zählen sie als Vorversicherungszeit, wenn es eine gesetzliche Versicherung war. Tragen Sie solche Zeiten dann als „§ 5“, „§ 9“ oder „§ 10“ ein.</p>
+            <p>Gezählt werden nur Zeiten innerhalb der zweiten Hälfte der Rahmenfrist. Zeiten außerhalb dürfen eingetragen werden und werden automatisch abgeschnitten. In der Zeile steht dann, ab wann bzw. bis wann gezählt wird. Alle Zeiten werden addiert und zum Schluss in Jahre, Monate und Tage umgerechnet (Monat = 30 Tage, Jahr = 360 Tage).</p>
+            <p>Überschneiden sich Zeiträume, werden die betroffenen Zeilen rot markiert. Überschneidungen werden doppelt gezählt, also bitte bereinigen.</p>
+          </div>
+        </details>
+                <div class="vrows" id="vrows"></div>
+        <div id="kidrow"></div>
+        <div class="addrow">
+          <button class="btn small" id="btnAdd" type="button">Zeile hinzufügen</button>
+          <span class="hint" id="rowCount"></span>
+        </div>
+        <div class="tl" id="timeline" hidden>
+          <h3>Zeitstrahl</h3>
+          <div id="tlBody"></div>
+          <div class="legend">
+            <span><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--muted) 45%,transparent) 3px 4px);border:1px solid var(--line)"></i>1. Hälfte (zählt nicht)</span>
+            <span><i style="background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid var(--accent)"></i>2. Hälfte (maßgeblich)</span>
+            <span><i style="background:color-mix(in srgb,var(--muted) 40%,transparent)"></i>eingetragene Zeit</span>
+            <span><i style="background:var(--accent)"></i>angerechnet</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side" aria-label="Ergebnis">
+      <section class="panel result" id="resultPanel">
+        <h2>Nachgewiesen im Verhältnis zur Anforderung</h2>
+        <div class="pct" id="pct" aria-live="polite">–</div>
+        <div class="meter" role="progressbar" aria-label="Erfüllungsgrad der Vorversicherungszeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter">
+          <div class="meter-track"><div class="meter-fill" id="fill"></div></div>
+          <div class="meter-ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>
+        </div>
+        <div class="meter-cap">100 % = Vorversicherungszeit erfüllt (KVdR)</div>
+        <div class="status idle" id="status"><b>Noch keine Berechnung</b><span>Tragen Sie Rentenantrag und Erwerbsbeginn ein.</span></div>
+        <dl class="kv" id="kv"></dl>
+        <div id="warns"></div>
+        <div class="copyrow">
+          <button class="btn primary small" id="btnCopy" type="button">Ergebnis kopieren</button>
+          <span class="toast" id="toast" role="status"></span>
+        </div>
+        <textarea id="copyOut" readonly hidden aria-label="Ergebnis als Text"></textarea>
+        <p class="disc">Berechnung ohne Gewährleistung. Die Entscheidung obliegt der Krankenkasse.</p>
+      </section>
+    </aside>
+  </div>
+
+  <section class="docs" aria-labelledby="h-docs">
+    <h2 id="h-docs">Erläuterungen zur Berechnung</h2>
+    <details class="acc">
+      <summary>Rahmenfrist und 9/10-Regel</summary>
+      <div class="body">
+        <p>Bei Rentenantragstellung tritt die KVdR nur ein, wenn in der Zeit von der erstmaligen Aufnahme einer Erwerbstätigkeit bis zur Rentenantragstellung (Rahmenfrist) mindestens neun Zehntel der zweiten Hälfte dieses Zeitraums eine Mitgliedschaft oder Familienversicherung bei einer Krankenkasse bestanden hat.</p>
+        <p>Der Rechner bestimmt die zweite Hälfte der Rahmenfrist (die erste Hälfte wird abgerundet, die zweite aufgerundet), rechnet sie in Jahre, Monate und Tage um und ermittelt daraus die erforderlichen 9/10. Das geschieht in drei Schritten mit den Tabellen der Vorlage: erst für die Jahre, dann für die Monate, dann für die Tage.</p>
+        <p>Nach dem Gemeinsamen Rundschreiben des Spitzenverbandes vom 24.10.2019 (Pkt. A I 3.3.2, Seite 26) wird die zweite Hälfte in entsprechender Anwendung von § 26 SGB X i. V. m. § 191 BGB in Jahre, Monate und Tage umgerechnet, wobei volle Kalendermonate mit 30 Tagen und das Jahr mit 365 Tagen gerechnet werden sollen.</p>
+      </div>
+    </details>
+    <details class="acc">
+      <summary>Probeberechnung nach Tagen</summary>
+      <div class="body">
+        <p>Der Autor der Vorlage hält die Umrechnung in Jahre, Monate und Tage für nicht zwingend. § 191 BGB verlangt sie nur, wenn ein Zeitraum gesetzlich nach Jahren oder Monaten bestimmt ist, und § 5 Abs. 1 Nr. 11 SGB V fordert nur eine 9/10-Versicherung in der zweiten Hälfte. Eine tageweise Berechnung könnte daher angezeigt sein. Zum Vergleich: Bei der freiwilligen Versicherung (§ 9 SGB V) verlangt der Gesetzgeber innerhalb einer bestimmten Frist 12 oder 24 Monate.</p>
+        <p>Deshalb rechnet der Rechner zusätzlich taggenau. Kommt dabei die KVdR heraus, obwohl die offizielle Umrechnung sie verneint, erscheint ein Warnhinweis. Dann bleibt dem Versicherten gegebenenfalls der Klageweg. Das betrifft nur wenige Grenzfälle. Die Krankenkassen halten sich an das Rundschreiben vom 24.10.2019.</p>
+      </div>
+    </details>
+    <details class="acc">
+      <summary>Hinweise aus der Praxis</summary>
+      <div class="body">
+        <p>Auch wenn es nicht Aufgabe der SGB-XII-Träger ist, die Entscheidungen der Kassen zu prüfen, konnten die KVdR-Voraussetzungen bei kritischer Prüfung im Einzelfall oft nachgewiesen werden. Gerade bei der Familienversicherung gab es durch rückwirkende Eintragungen Möglichkeiten, vermeintliche Lücken zu schließen.</p>
+        <p>Kleine Abweichungen gegenüber den Berechnungen der Krankenkassen sind möglich. Es gibt kein einheitliches Programm der Kassen, fast jede nutzt ein eigenes. Abweichungen im Einzelfall sind mit der jeweiligen Kasse zu klären.</p>
+      </div>
+    </details>
+  </section>
+
+  <p class="foot">Grundlage ist die Berechnungshilfe zur KVdR (Excel/ODS), Stand 26.02.2020, erstellt als Arbeitserleichterung für Sachbearbeiter im SGB XII nach den Rechtsvorschriften und dem Gemeinsamen Rundschreiben des GKV-Spitzenverbandes vom 24.10.2019. Rechenlogik und Tabellen wurden 1:1 übernommen und gegen die Originalformeln geprüft.</p>
+</div>
+
+<div class="minibar" id="minibar" role="button" tabindex="0" aria-label="Zum Ergebnis springen">
+  <span class="pct-mini" id="pctMini">–</span>
+  <div class="meter-track"><div class="meter-fill" id="fillMini"></div></div>
+  <span class="lbl2" id="lblMini">Noch keine Berechnung</span>
+</div>
+
+<script>
+
+/* ===== Rechenlogik (1:1 aus dem Blatt "Berechnung" der Excel/ODS-Vorlage) ===== */
+const KVDR = (function(){
+  // Tabellen aus Blatt "Parameter": Schluessel = Index
+  const JAHRE = [[0, 0, 0], [0, 10, 29], [1, 9, 22], [2, 8, 16], [3, 7, 9], [4, 6, 3], [5, 4, 26], [6, 3, 20], [7, 2, 13], [8, 1, 7], [9, 0, 0], [9, 10, 29], [10, 9, 22], [11, 8, 16], [12, 7, 9], [13, 6, 3], [14, 4, 26], [15, 3, 20], [16, 2, 13], [17, 1, 7], [18, 0, 0], [18, 10, 29], [19, 9, 22], [20, 8, 16], [21, 7, 9], [22, 6, 3], [23, 4, 26], [24, 3, 20], [25, 2, 13], [26, 1, 7], [27, 0, 0], [27, 10, 29], [28, 9, 22], [29, 3, 21], [30, 7, 6], [31, 6, 3], [32, 4, 26], [33, 3, 20], [34, 2, 13], [35, 1, 7], [36, 0, 0]];   // Jahre -> [9/10 Jahre, 9/10 Monate, 9/10 Tage]
+  const MONAT = [[0, 0], [0, 27], [1, 24], [2, 21], [3, 18], [4, 15], [5, 12], [6, 9], [7, 6], [8, 3], [9, 0], [9, 27], [10, 24]];   // Monate -> [9/10 Monate, 9/10 Tage]
+  const TAG   = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 27];   // Tage -> 9/10 Tage
+  const MS = 86400000;
+  const serial = (y,m,d) => Math.round(Date.UTC(y,m-1,d)/MS) + 25569;   // wie Tabellenkalkulation (1899-12-30 = 0)
+  const parts = s => { const dt = new Date((s-25569)*MS); return [dt.getUTCFullYear(), dt.getUTCMonth()+1, dt.getUTCDate()]; };
+  function parseISO(v){ if(!v) return null; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if(!m) return null; return serial(+m[1],+m[2],+m[3]); }
+  const toISO = s => { const [y,m,d]=parts(s); return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'); };
+  const fmt = s => { if(s==null) return ''; const [y,m,d]=parts(s); return String(d).padStart(2,'0')+'.'+String(m).padStart(2,'0')+'.'+y; };
+  // DATEDIF "y" und "ym"
+  function ymDiff(a,b){
+    const [ya,ma,da]=parts(a), [yb,mb,db]=parts(b);
+    const tot = (yb-ya)*12 + (mb-ma) - (db<da ? 1:0);
+    return { y: Math.floor(tot/12), m: ((tot%12)+12)%12 };
+  }
+  // Resttage wie in der Vorlage: Ende - MIN(DATE(J;M-(T<T0)+1;0); DATE(J;M-(T<T0);T0))
+  function restTage(a,b){
+    const [,,da]=parts(a), [yb,mb,db]=parts(b);
+    const k = db<da ? 1:0;
+    const c1 = serial(yb, mb-k+1, 0), c2 = serial(yb, mb-k, da);
+    return b - Math.min(c1,c2);
+  }
+  const lookup = (n, tbl) => tbl[Math.max(0, Math.min(n, tbl.length-1))];
+  const norm = (y,m,d) => { const t = y*360+m*30+d; const Y=Math.floor(t/360); const M2=Math.floor((t-Y*360)/30); return {y:Y,m:M2,d:t-Y*360-M2*30,t:t}; };
+
+  // Versicherungsarten (Reihenfolge = Listenposition 1..9 wie in Parameter!A50:A58)
+  const ARTEN = ['… auswählen','§ 5 Pflichtvers.','§ 9 freiw. Kv.','§ 10 Familienvers.','privat versichert','nicht versichert','Sondersystem','JVA','Ausland'];
+  const FAMSTAND = ['… Familienstand','ledig','verh. oder getrennt','geschieden'];
+
+  function compute(inp){
+    const out = { ok:false, fehler:[], hinweise:[], zeilen:[] };
+    const geb = parseISO(inp.geb), rente = parseISO(inp.rente), erwerb = parseISO(inp.erwerb);
+    if(rente==null) out.fehler.push('Bitte den Tag der Rentenantragstellung eintragen.');
+    if(erwerb==null) out.fehler.push('Bitte den Tag der erstmaligen Aufnahme einer Erwerbstätigkeit eintragen.');
+    if(rente!=null && erwerb!=null && erwerb>=rente) out.fehler.push('Die erstmalige Erwerbstätigkeit muss vor der Rentenantragstellung liegen.');
+    if(geb!=null && rente!=null && geb>rente) out.fehler.push('Das Geburtsdatum liegt nach der Rentenantragstellung.');
+    if(geb!=null && rente!=null && rente>=geb) out.alter = ymDiff(geb, rente).y;
+    if(out.fehler.length) return out;
+
+    // Rahmenfrist
+    const ende = rente+1;
+    const gesamtTage = ende - erwerb;                 // R8
+    const halbeTage = Math.ceil(gesamtTage/2);        // S8 (aufgerundet)
+    const beginn2 = erwerb + halbeTage;               // S11
+    const ende2 = ende;                               // T11
+    const hy = ymDiff(beginn2, ende2);
+    const zw = { y: hy.y, m: hy.m, d: restTage(beginn2, ende2) };   // G19:I19
+    const s1y = lookup(zw.y, JAHRE), s2 = lookup(zw.m, MONAT), s3 = lookup(zw.d, TAG);
+    const sum = { y: s1y[0], m: s1y[1]+s2[0], d: s1y[2]+s2[1]+s3 };   // G23:I23
+    const erf = norm(sum.y, sum.m, sum.d);            // G24:I24 (erforderlich, 360/30-Rechnung)
+    const adTage = ende2 - beginn2;                   // AD24
+    const adErf = Math.ceil((adTage*9)/10 - 1e-9);    // AD26 ROUNDUP(x*0,9)
+    Object.assign(out, { erwerb, rente, beginn2, ende2, gesamtTage, halbeTage, zweiteHaelfte: zw,
+      schritte: { jahre:s1y, monate:s2, tage:s3, summe: sum }, erforderlich: erf, tageErforderlich: adErf, tageZweiteHaelfte: adTage });
+    out.ersteHaelfteEnde = beginn2-1;
+
+    // Zeilen
+    const Q28 = beginn2, S28 = rente;
+    const rows = (inp.rows||[]).map(r => ({ kasse: r.kasse||'', art: +r.art||1, F: parseISO(r.von), G: parseISO(r.bis) }));
+    rows.forEach(r => {
+      const F = r.F, G = r.G;
+      const gv = G==null ? 0 : G;
+      let P = null, Q = null, R = null;
+      if(F!=null){ P = (gv < Q28) ? null : ((F>0 && F<Q28) ? Q28 : F); }
+      Q = (gv < Q28) ? null : ((gv > S28 && (F||0) > Q28) ? S28 : ((gv >= S28 && gv > Q28) ? S28 : gv));
+      if(P!=null && Q!=null) R = (Q>=P) ? Q+1 : null;
+      let y=0,m=0,d=0;
+      if(R!=null){ const a=ymDiff(P,R); y=a.y; m=a.m; d=restTage(P,R); }
+      const zaehlt = !(r.art===1 || r.art>4);
+      r.P=P; r.Q=Q; r.R=R; r.V = zaehlt? y:0; r.W = zaehlt? m:0; r.X = zaehlt? d:0;
+      r.AC = r.V+r.W+r.X;
+      r.AD = (R!=null && r.art>1 && r.art<5) ? (R-P) : 0;
+    });
+    rows.forEach((r,i) => {
+      let ab = 0;
+      if(r.F!=null && r.G!=null && r.AC>0){
+        rows.forEach(o => { if((o.F==null?0:o.F) <= r.G && (o.G==null?0:o.G) >= r.F) ab++; });
+        ab -= 1;
+      }
+      r.AB = ab;
+      // Hinweistext je Zeile (gleiche Reihenfolge wie Formel L)
+      let msg = '';
+      const hatF = r.F!=null && r.F>0;
+      if(hatF && r.G==null) msg = 'Endedatum fehlt!';
+      else if(hatF && r.art===1) msg = 'Versicherungsart auswählen!';
+      else if(r.F!=null && r.F > S28) msg = 'Datum außerhalb der Rahmenfrist!';
+      else if(hatF && r.art===5) msg = 'keine Vorversicherungszeit da PKV!';
+      else if(r.AC>0 && r.F < r.P) msg = 'Berechnung erst ab '+fmt(r.P)+' (Rahmenfrist)';
+      else if(r.AC>0 && r.G > r.Q) msg = 'Berechnung nur bis '+fmt(S28)+' (Rahmenfrist)';
+      else if(hatF && r.art>5) msg = 'keine Vorversicherungszeit da nicht versichert!';
+      r.msg = msg;
+    });
+    out.zeilen = rows;
+
+    const kinder = Math.max(0, Math.floor(+inp.kinder||0));
+    const kJ = kinder*3, kTage = kJ*365;
+    const tot = { y: rows.reduce((a,r)=>a+r.V,0)+kJ, m: rows.reduce((a,r)=>a+r.W,0), d: rows.reduce((a,r)=>a+r.X,0) };
+    const nach = norm(tot.y, tot.m, tot.d);           // I49:K49
+    const O49 = nach.t, O50 = erf.t, O51 = O49-O50;
+    const pct = O50>0 ? O49*100/O50 : null;
+    const adNach = rows.reduce((a,r)=>a+r.AD,0) + kTage;   // AD49
+    const fehlt = O51<0 ? norm(0,0,-O51) : null;           // I53:K53
+    out.kinder = kinder; out.kinderJahre = kJ; out.summe = tot; out.nachgewiesen = nach;
+    out.differenz = O51; out.prozent = pct; out.erfuellt = O51>=0;
+    out.fehlt = fehlt ? { y: Math.floor(-O51/360), m: Math.floor((-O51-Math.floor(-O51/360)*360)/30), d: (-O51) - Math.floor(-O51/360)*360 - Math.floor((-O51-Math.floor(-O51/360)*360)/30)*30 } : null;
+    out.tageNachgewiesen = adNach; out.tageFehlen = adNach<adErf ? adErf-adNach : 0;
+    out.tageErfuellt = adNach >= adErf;
+    out.tageAbweichung = out.tageErfuellt && !out.erfuellt;
+    out.doppelt = rows.some(r=>r.AB>0);
+    out.ok = true;
+    return out;
+  }
+  return { compute, parseISO, toISO, fmt, ARTEN, FAMSTAND, serial };
+})();
+
+</script>
+<script>
+(function(){
+  const $ = (s, r=document) => r.querySelector(s);
+  const MAXROWS = 16;
+  const ARTEN = KVDR.ARTEN, FAM = KVDR.FAMSTAND;
+  const emptyRow = () => ({ kasse:'', art:1, von:'', bis:'' });
+  const state = { name:'', vorname:'', geb:'', fam:1, famDatum:'', kinder:'', rente:'', erwerb:'', rows:[], shown:4 };
+
+  const EXAMPLE = { name:'Mustermann', vorname:'Erika', geb:'1975-01-24', fam:1, famDatum:'1986-06-20', kinder:2, rente:'2038-10-01', erwerb:'1991-09-01',
+    rows:[
+      { kasse:'AOK (Beispiel)', art:2, von:'1991-09-01', bis:'2026-11-20' } ] };
+
+  function load(data){
+    Object.assign(state, { name:data.name||'', vorname:data.vorname||'', geb:data.geb||'', fam:data.fam||1, famDatum:data.famDatum||'', kinder:data.kinder===undefined?'':data.kinder, rente:data.rente||'', erwerb:data.erwerb||'' });
+    state.rows = Array.from({length:MAXROWS}, (_, i) => Object.assign(emptyRow(), (data.rows||[])[i]||{}));
+    state.shown = Math.max(1, (data.rows||[]).length);
+    syncInputs(); update();
+  }
+
+  /* ---------- Formular aufbauen ---------- */
+  const famSel = $('#fam');
+  FAM.forEach((t,i) => famSel.add(new Option(t, i+1)));
+  const vrows = $('#vrows');
+  for(let i=0;i<MAXROWS;i++){
+    const row = document.createElement('div');
+    row.className = 'vrow'; row.id = 'row'+i; row.hidden = true;
+    row.innerHTML =
+      '<div class="c-kasse"><span class="mlabel">Krankenkasse</span><input type="text" id="k'+i+'" aria-label="Krankenkasse, Zeile '+(i+1)+'" autocomplete="off"></div>'+
+      '<div class="c-art"><span class="mlabel">Art der Versicherung</span><select id="a'+i+'" aria-label="Art der Versicherung, Zeile '+(i+1)+'">'+ARTEN.map((t,j)=>'<option value="'+(j+1)+'">'+t+'</option>').join('')+'</select></div>'+
+      '<div class="c-von"><span class="mlabel">Von</span><input type="date" id="v'+i+'" aria-label="Von, Zeile '+(i+1)+'"></div>'+
+      '<div class="c-bis"><span class="mlabel">Bis</span><input type="date" id="b'+i+'" aria-label="Bis, Zeile '+(i+1)+'"></div>'+
+      '<div class="c-dur"><span class="mlabel">Angerechnet</span><span class="dur" id="d'+i+'"></span></div>'+
+      '<div class="c-x"><button type="button" class="x" id="x'+i+'" aria-label="Zeile '+(i+1)+' leeren" title="Zeile leeren">×</button></div>'+
+      '<div class="msg" id="m'+i+'"></div>';
+    vrows.appendChild(row);
+    $('#k'+i).addEventListener('input', e => { state.rows[i].kasse = e.target.value; });
+    $('#a'+i).addEventListener('change', e => { state.rows[i].art = +e.target.value; update(); });
+    $('#v'+i).addEventListener('input', e => { state.rows[i].von = e.target.value; update(); });
+    $('#b'+i).addEventListener('input', e => { state.rows[i].bis = e.target.value; update(); });
+    $('#x'+i).addEventListener('click', () => { state.rows[i] = emptyRow(); syncInputs(); update(); });
+  }
+  const bind = (id, key, ev='input') => $('#'+id).addEventListener(ev, e => { state[key] = e.target.value; update(); });
+  bind('name','name'); bind('vorname','vorname'); bind('geb','geb'); bind('famDatum','famDatum'); bind('rente','rente'); bind('erwerb','erwerb'); bind('kinder','kinder');
+  famSel.addEventListener('change', e => { state.fam = +e.target.value; update(); });
+  $('#btnAdd').addEventListener('click', () => { if(state.shown<MAXROWS){ state.shown++; update(); const el=$('#v'+(state.shown-1)); el && el.focus(); } });
+  $('#btnExample').addEventListener('click', () => { load(EXAMPLE); $('#exampleBanner').hidden = false; });
+  $('#btnClear').addEventListener('click', () => { load({}); $('#exampleBanner').hidden = true; });
+  const goResult = () => $('#resultPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+  $('#minibar').addEventListener('click', goResult);
+  $('#minibar').addEventListener('keydown', e => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); goResult(); } });
+
+  function syncInputs(){
+    $('#name').value = state.name; $('#vorname').value = state.vorname; $('#geb').value = state.geb;
+    famSel.value = state.fam; $('#famDatum').value = state.famDatum; $('#kinder').value = state.kinder;
+    $('#rente').value = state.rente; $('#erwerb').value = state.erwerb;
+    state.rows.forEach((r,i) => { $('#k'+i).value = r.kasse; $('#a'+i).value = r.art; $('#v'+i).value = r.von; $('#b'+i).value = r.bis; });
+  }
+
+  /* ---------- Hilfsfunktionen ---------- */
+  const pl = (n, s, p) => n + ' ' + (n===1 ? s : p);
+  const dur = (y,m,d) => pl(y,'Jahr','Jahre')+', '+pl(m,'Monat','Monate')+', '+pl(d,'Tag','Tage');
+  const durShort = (y,m,d) => y+' J · '+m+' M · '+d+' T';
+  const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 });
+  const STOPS = [[0,2,74,47],[25,22,86,50],[50,42,92,50],[75,82,62,44],[100,140,62,36]];
+  function colorAt(p){
+    p = Math.max(0, Math.min(100, p));
+    for(let i=1;i<STOPS.length;i++){
+      if(p<=STOPS[i][0]){ const a=STOPS[i-1], b=STOPS[i], t=(p-a[0])/(b[0]-a[0]);
+        return 'hsl('+(a[1]+(b[1]-a[1])*t).toFixed(0)+' '+(a[2]+(b[2]-a[2])*t).toFixed(0)+'% '+(a[3]+(b[3]-a[3])*t).toFixed(0)+'%)'; }
+    }
+    return 'hsl(140 62% 36%)';
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let last = null;
+
+  /* ---------- Berechnen und anzeigen ---------- */
+  function update(){
+    const res = KVDR.compute({ geb:state.geb, rente:state.rente, erwerb:state.erwerb, kinder:state.kinder, rows:state.rows });
+    last = res;
+
+    $('#famDatumWrap').hidden = !(state.fam===3 || state.fam===4);
+    $('#alterOut').textContent = (res.alter!=null) ? res.alter+' Jahre alt bei Rentenantrag' : '';
+
+    // Zeilen
+    for(let i=0;i<MAXROWS;i++){ $('#row'+i).hidden = i >= state.shown; }
+    $('#btnAdd').disabled = state.shown >= MAXROWS;
+    $('#rowCount').textContent = state.shown+' von '+MAXROWS+' Zeilen';
+    $('#zeitenSub').textContent = res.ok
+      ? 'Gezählt werden nur Zeiten vom '+KVDR.fmt(res.beginn2)+' bis '+KVDR.fmt(res.rente)+'.'
+      : 'Sobald Rentenantrag und Erwerbsbeginn eingetragen sind, wird der zählende Zeitraum angezeigt.';
+    for(let i=0;i<MAXROWS;i++){
+      const row = $('#row'+i), z = res.ok ? res.zeilen[i] : null;
+      const m = $('#m'+i), d = $('#d'+i);
+      row.classList.remove('counts','nocount','dup');
+      if(!z){ d.textContent = ''; d.className='dur'; m.textContent=''; continue; }
+      const countable = z.art>1 && z.art<5;
+      const has = z.F!=null || z.G!=null;
+      let msg = z.msg;
+      if(!msg && z.F!=null && z.G!=null && z.G<z.F) msg = 'Ende liegt vor dem Beginn!';
+      if(z.AC>0){ d.textContent = durShort(z.V,z.W,z.X); d.className='dur'; row.classList.add('counts'); }
+      else { d.textContent = has ? (countable ? '–' : (z.art===1 ? '–' : 'zählt nicht')) : ''; d.className='dur zero'; }
+      if(has && !countable && z.art!==1) row.classList.add('nocount');
+      m.className = 'msg';
+      if(z.AB>0){ row.classList.add('dup'); m.className='msg dupmsg'; msg = 'Überschneidung mit '+z.AB+(z.AB===1?' anderem Zeitraum':' anderen Zeiträumen')+(msg?' · '+msg:''); }
+      m.textContent = msg;
+    }
+
+    // Rahmenfrist-Block
+    const rb = $('#rahmen');
+    if(!res.ok){
+      const pending = res.fehler.filter(f => !/bitte/i.test(f));
+      rb.innerHTML = pending.length ? '<div class="errs">'+pending.map(f=>'<span>'+esc(f)+'</span>').join('')+'</div>'
+        : '<div class="empty">Die Rahmenfrist erscheint hier, sobald Rentenantrag und Erwerbsbeginn eingetragen sind.</div>';
+    } else {
+      const sc = res.schritte, z2 = res.zweiteHaelfte, e = res.erforderlich;
+      rb.innerHTML =
+        '<div class="stats">'+
+          '<div class="stat"><div class="k">Rahmenfrist gesamt</div><div class="v num">'+res.gesamtTage.toLocaleString('de-DE')+' Tage</div><div class="s">'+KVDR.fmt(res.erwerb)+' bis '+KVDR.fmt(res.rente)+'</div></div>'+
+          '<div class="stat"><div class="k">Zweite Hälfte beginnt am</div><div class="v num">'+KVDR.fmt(res.beginn2)+'</div><div class="s">und endet am '+KVDR.fmt(res.rente)+'</div></div>'+
+          '<div class="stat"><div class="k">Zweite Hälfte ergibt</div><div class="v">'+dur(z2.y,z2.m,z2.d)+'</div><div class="s">'+res.tageZweiteHaelfte.toLocaleString('de-DE')+' Tage</div></div>'+
+          '<div class="stat"><div class="k">Davon mindestens 9/10</div><div class="v">'+dur(e.y,e.m,e.d)+'</div><div class="s">erforderliche Vorversicherungszeit</div></div>'+
+        '</div>'+
+        '<details class="help"><summary>Rechenweg der 9/10 anzeigen</summary><div class="body"><div class="scroll"><table class="calc">'+
+          '<thead><tr><th>Schritt</th><th class="n">Jahre</th><th class="n">Monate</th><th class="n">Tage</th></tr></thead><tbody>'+
+          '<tr><td>2. Hälfte (Ausgangswert)</td><td class="n">'+z2.y+'</td><td class="n">'+z2.m+'</td><td class="n">'+z2.d+'</td></tr>'+
+          '<tr><td>1. Schritt: 9/10 der Jahre ('+z2.y+')</td><td class="n">'+sc.jahre[0]+'</td><td class="n">'+sc.jahre[1]+'</td><td class="n">'+sc.jahre[2]+'</td></tr>'+
+          '<tr><td>2. Schritt: 9/10 der Monate ('+z2.m+')</td><td class="n"></td><td class="n">'+sc.monate[0]+'</td><td class="n">'+sc.monate[1]+'</td></tr>'+
+          '<tr><td>3. Schritt: 9/10 der Tage ('+z2.d+')</td><td class="n"></td><td class="n"></td><td class="n">'+sc.tage+'</td></tr>'+
+          '<tr><td>Gesamt</td><td class="n">'+sc.summe.y+'</td><td class="n">'+sc.summe.m+'</td><td class="n">'+sc.summe.d+'</td></tr>'+
+          '<tr><td><b>Umgerechnet (30/360)</b></td><td class="n"><b>'+e.y+'</b></td><td class="n"><b>'+e.m+'</b></td><td class="n"><b>'+e.d+'</b></td></tr>'+
+        '</tbody></table></div><p>Die Teilwerte stammen aus den Tabellen „9/10 Jahre“, „9/10 Monate“ und „9/10 Tage“ der Vorlage. Bei der Umrechnung zählt ein Monat 30 und ein Jahr 360 Tage.</p></div></details>';
+    }
+
+    // Kinderzeile
+    $('#kidrow').innerHTML = (res.ok && res.kinder>0)
+      ? '<div class="kidrow"><span>Fiktive Hinzurechnung: '+res.kinder+(res.kinder===1?' Kind':' Kinder')+' à 3 Jahre</span><span class="num">'+pl(res.kinderJahre,'Jahr','Jahre')+'</span></div>'
+      : ((+state.kinder>0) ? '<div class="kidrow"><span>Fiktive Hinzurechnung: '+(+state.kinder)+' Kind(er) à 3 Jahre</span><span class="num">'+pl(+state.kinder*3,'Jahr','Jahre')+'</span></div>' : '');
+
+    renderTimeline(res);
+    renderResult(res);
+  }
+
+  function renderTimeline(res){
+    const box = $('#timeline');
+    if(!res.ok){ box.hidden = true; return; }
+    box.hidden = false;
+    const t0 = res.erwerb, t1 = res.rente+1, span = t1 - t0;
+    const pos = d => Math.max(0, Math.min(100, (d - t0) / span * 100));
+    const h2 = pos(res.beginn2);
+    let h = '<div class="tl-track" role="img" aria-label="Zeitstrahl der Rahmenfrist mit Versicherungszeiten">'+
+      '<div class="tl-half1" style="width:'+h2+'%"></div><div class="tl-half2" style="width:'+(100-h2)+'%"></div>';
+    res.zeilen.forEach(z => {
+      if(z.F==null || z.G==null || z.G<z.F) return;
+      const counts = z.art>1 && z.art<5;
+      const a = pos(z.F), b = pos(z.G+1);
+      if(b-a > 0) h += '<div class="seg raw'+(counts?'':' no')+'" style="left:'+a+'%;width:'+Math.max(b-a,.3)+'%"></div>';
+      if(z.AC>0 && z.P!=null && z.R!=null){ const c=pos(z.P), d=pos(z.R); h += '<div class="seg cnt" style="left:'+c+'%;width:'+Math.max(d-c,.3)+'%"></div>'; }
+    });
+    h += '</div><div class="tl-ticks">'+
+      '<span style="left:0"><b>'+KVDR.fmt(res.erwerb)+'</b>Erwerbsbeginn</span>'+
+      '<span style="left:'+h2+'%;transform:translateX(-50%)"><b>'+KVDR.fmt(res.beginn2)+'</b>Beginn 2. Hälfte</span>'+
+      '<span style="right:0;text-align:right"><b>'+KVDR.fmt(res.rente)+'</b>Rentenantrag</span></div>';
+    $('#tlBody').innerHTML = h;
+  }
+
+  function setMeter(p){
+    const cap = Math.max(0, Math.min(100, p||0));
+    const clip = 'inset(0 '+(100-cap)+'% 0 0 round 12px)';
+    $('#fill').style.clipPath = clip;
+    $('#fillMini').style.clipPath = 'inset(0 '+(100-cap)+'% 0 0 round 6px)';
+    $('#meter').setAttribute('aria-valuenow', Math.round(cap));
+  }
+
+  function renderResult(res){
+    const pctEl = $('#pct'), st = $('#status'), kv = $('#kv'), warns = $('#warns');
+    warns.innerHTML = '';
+    if(!res.ok){
+      pctEl.textContent = '–'; pctEl.style.color = '';
+      setMeter(0);
+      st.className = 'status idle';
+      st.innerHTML = '<b>Noch keine Berechnung</b><span>'+esc(res.fehler[0]||'')+'</span>';
+      kv.innerHTML = '';
+      $('#pctMini').textContent = '–'; $('#pctMini').style.color=''; $('#lblMini').textContent = 'Noch keine Berechnung';
+      return;
+    }
+    let p = res.prozent;
+    let shown = p;
+    if(!res.erfuellt && shown>=99.95) shown = 99.9;     // nicht erfüllt darf nie als 100,0 erscheinen
+    const txt = nf.format(shown);
+    pctEl.innerHTML = txt+'<small>%</small>';
+    pctEl.style.color = colorAt(shown);
+    setMeter(shown);
+    $('#pctMini').textContent = txt+' %'; $('#pctMini').style.color = colorAt(shown);
+
+    if(res.erfuellt){
+      st.className = 'status ok';
+      st.innerHTML = '<b>Vorversicherungszeit erfüllt</b><span>Die KVdR-Voraussetzung ist nach der Berechnung gegeben'+(p>100?' (Überschuss '+dur(0,0,0).replace('0 Jahre, 0 Monate, 0 Tage','')+'':'')+'.</span>';
+      if(p>100){ const o = res.differenz; const n={y:Math.floor(o/360), m:Math.floor((o-Math.floor(o/360)*360)/30)}; n.d=o-n.y*360-n.m*30;
+        st.innerHTML = '<b>Vorversicherungszeit erfüllt</b><span>Überschuss: '+dur(n.y,n.m,n.d)+'.</span>'; }
+      $('#lblMini').textContent = 'Vorversicherungszeit erfüllt';
+    } else {
+      const f = res.fehlt;
+      st.className = 'status no';
+      st.innerHTML = '<b>Noch nicht erfüllt</b><span>Es fehlen '+dur(f.y,f.m,f.d)+'.</span>';
+      $('#lblMini').textContent = 'Es fehlen '+dur(f.y,f.m,f.d);
+    }
+    const e = res.erforderlich, n = res.nachgewiesen;
+    kv.innerHTML =
+      '<div><dt>Erforderlich (9/10)</dt><dd>'+durShort(e.y,e.m,e.d)+'</dd></div>'+
+      '<div><dt>Nachgewiesen'+(res.kinderJahre?' (inkl. Kinder)':'')+'</dt><dd>'+durShort(n.y,n.m,n.d)+'</dd></div>'+
+      (res.kinderJahre ? '<div><dt>davon Kinderzeiten</dt><dd>'+res.kinderJahre+' J</dd></div>' : '')+
+      '<div><dt>Probe nach Tagen</dt><dd>'+res.tageNachgewiesen.toLocaleString('de-DE')+' / '+res.tageErforderlich.toLocaleString('de-DE')+' T</dd></div>';
+    let w = '';
+    if(res.tageAbweichung) w += '<div class="warn"><b>Achtung:</b> Bei tageweiser Berechnung ist die KVdR erfüllt. Die offizielle Umrechnung in Jahre, Monate und Tage ergibt es nicht. Siehe Erläuterung „Probeberechnung nach Tagen“.</div>';
+    if(res.doppelt) w += '<div class="warn bad"><b>Achtung:</b> Es wurden sich überschneidende Zeiträume eingegeben (rot markiert). Sie werden doppelt gezählt.</div>';
+    warns.innerHTML = w;
+  }
+
+  /* ---------- Ergebnis kopieren ---------- */
+  function summary(){
+    const r = last; if(!r || !r.ok) return 'Noch keine Berechnung.';
+    const L = [];
+    const person = [state.name, state.vorname].filter(Boolean).join(', ');
+    L.push('KVdR-Berechnung der Vorversicherungszeit');
+    if(person) L.push('Person: '+person+(state.geb?' (geb. '+KVDR.fmt(KVDR.parseISO(state.geb))+')':''));
+    L.push('Rentenantrag: '+KVDR.fmt(r.rente)+' · Erwerbsbeginn: '+KVDR.fmt(r.erwerb));
+    L.push('Zweite Hälfte der Rahmenfrist: '+KVDR.fmt(r.beginn2)+' bis '+KVDR.fmt(r.rente)+' ('+dur(r.zweiteHaelfte.y,r.zweiteHaelfte.m,r.zweiteHaelfte.d)+')');
+    L.push('Erforderlich (9/10): '+dur(r.erforderlich.y,r.erforderlich.m,r.erforderlich.d));
+    L.push('Nachgewiesen: '+dur(r.nachgewiesen.y,r.nachgewiesen.m,r.nachgewiesen.d)+(r.kinderJahre?' (inkl. '+r.kinderJahre+' Jahre Kinderzeiten)':''));
+    r.zeilen.forEach(z => { if(z.AC>0) L.push('  - '+(ARTEN[z.art-1])+(state.rows[r.zeilen.indexOf(z)].kasse?' ('+state.rows[r.zeilen.indexOf(z)].kasse+')':'')+': '+KVDR.fmt(z.P)+' bis '+KVDR.fmt(z.Q)+' = '+durShort(z.V,z.W,z.X)); });
+    L.push('Ergebnis: '+(r.erfuellt?'Vorversicherungszeit erfüllt':'nicht erfüllt, es fehlen '+dur(r.fehlt.y,r.fehlt.m,r.fehlt.d))+' ('+nf.format(r.prozent)+' %)');
+    if(r.tageAbweichung) L.push('Hinweis: Bei tageweiser Berechnung ist die KVdR erfüllt.');
+    L.push('Berechnung ohne Gewährleistung. Die Entscheidung obliegt der Krankenkasse.');
+    return L.join('\n');
+  }
+  $('#btnCopy').addEventListener('click', async () => {
+    const text = summary(), out = $('#copyOut'), toast = $('#toast');
+    out.value = text;
+    try { await navigator.clipboard.writeText(text); out.hidden = true; toast.textContent = 'Kopiert'; setTimeout(()=>toast.textContent='', 2000); }
+    catch(e){ out.hidden = false; out.focus(); out.select(); toast.textContent = 'Text markiert, bitte kopieren'; }
+  });
+
+  load(EXAMPLE);
+})();
+</script>
+
+</body></html>
